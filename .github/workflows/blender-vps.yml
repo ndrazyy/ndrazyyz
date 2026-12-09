@@ -1,0 +1,36 @@
+name: Blender VPS Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blender-build:
+    # This job runs on your own VPS runner, not GitHub-hosted compute.
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Blender
+        run: |
+          command -v blender
+          blender --version
+
+      - name: Generate tree, render preview, export GLB
+        run: |
+          mkdir -p artifacts
+          blender --background --factory-startup --python scene/generate_tree.py -- --output-dir artifacts
+
+      - name: Upload preview and 3D files
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-tree-preview
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
